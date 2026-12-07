@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "lizzie-studio",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./dist",
+    // Any path without a matching file serves index.html, so the client-side router handles it.
+    "not_found_handling": "single-page-application"
+  }
+}
