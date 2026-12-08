@@ -43,3 +43,13 @@ test('observe a source', () => {
   observe(shift(5));
   expect(getSnowStamp()).toBe(shift(6));
 });
+
+test('offset with reset', () => {
+  expect(getSnowStamp()).toBe(0);
+  vi.advanceTimersByTime(1000);
+  expect(getSnowStamp()).toBe(shift(shift(1000)));
+  reset();
+  expect(getSnowStamp()).toBe(0);
+  vi.advanceTimersByTime(1000);
+  expect(getSnowStamp()).toBe(shift(shift(1000)));
+});

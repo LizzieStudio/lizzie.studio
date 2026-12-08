@@ -17,6 +17,20 @@ To build this application for production:
 npm run build
 ```
 
+## Testing
+
+To run the test, use
+
+```bash
+npm test
+```
+
+To run Stryker mutation test coverage, use
+
+```bash
+npm run coverage
+```
+
 ## Styling
 
 This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.

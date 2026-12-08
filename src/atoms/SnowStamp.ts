@@ -4,8 +4,6 @@ import { source } from './SnowSource';
 export const SnowStamp = z.number().positive().int().brand<"SnowStamp">();
 export type SnowStamp = z.infer<typeof SnowStamp>;
 
-export let getTime = () => performance.now();
-
 let logicTime = 0;
 let offset = 0;
 

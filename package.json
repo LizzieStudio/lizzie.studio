@@ -14,7 +14,8 @@
     "format": "biome format",
     "lint": "biome lint",
     "check": "biome check",
-    "test": "vitest"
+    "test": "vitest",
+    "coverage": "stryker run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -29,6 +30,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.5",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tanstack/devtools-vite": "0.8.7",
     "@tanstack/router-cli": "^1.132.0",
     "@tanstack/router-plugin": "1.170.1",
