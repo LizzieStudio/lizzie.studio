@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { source } from './SnowSource';
 
-export const SnowStamp = z.number().positive().int().brand<"SnowStamp">();
+export const SnowStamp = z.number().nonnegative().int().brand<"SnowStamp">();
 export type SnowStamp = z.infer<typeof SnowStamp>;
 
 let logicTime = 0;
@@ -9,15 +9,15 @@ let offset = 0;
 
 export function reset() {
   logicTime = 0;
-  let now = performance.now();
+  const now = Math.floor(performance.now());
   offset = now;
 }
 
 function claimHybridTime() {
-  let time = performance.now() - offset;
-  let wallTime = time * 2**6;
+  const time = Math.floor(performance.now()) - offset;
+  const wallTime = time * 2**6;
   logicTime = Math.max(wallTime, logicTime);
-  let use = logicTime;
+  const use = logicTime;
   logicTime++;
   return use;
 }
@@ -27,7 +27,7 @@ export function getSnowStamp(): SnowStamp {
 }
 
 export function observe(snowStamp: SnowStamp | number) {
-  let _snowStamp = SnowStamp.parse(snowStamp);
-  let clock = Math.floor(_snowStamp / 2**6);
+  const _snowStamp = SnowStamp.parse(snowStamp);
+  const clock = Math.floor(_snowStamp / 2**6);
   logicTime = Math.max(clock + 1, logicTime);
 }

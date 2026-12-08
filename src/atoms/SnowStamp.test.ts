@@ -53,3 +53,8 @@ test('offset with reset', () => {
   vi.advanceTimersByTime(1000);
   expect(getSnowStamp()).toBe(shift(shift(1000)));
 });
+
+test('fractional time', () => {
+  vi.advanceTimersByTime(0.5);
+  expect(getSnowStamp()).toBe(0);
+});
