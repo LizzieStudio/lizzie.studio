@@ -13,8 +13,8 @@
     "deploy": "vite build && wrangler deploy",
     "format": "biome format",
     "lint": "biome lint",
-    "check": "biome check",
-    "test": "vitest",
+    "check": "biome check && npm test",
+    "test": "vitest run --reporter=minimal",
     "coverage": "stryker run"
   },
   "dependencies": {
