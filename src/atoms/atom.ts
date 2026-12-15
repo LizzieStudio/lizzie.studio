@@ -74,6 +74,13 @@ type ShapeOf<
   F extends Record<string, Field<ZodType, boolean>>,
 > = { $type: ZodLiteral<N> } & { [K in keyof F]: F[K]['zodType'] };
 
+/**
+ * Defines a new type of atom.
+ *
+ * @param name - The name of this type of atom.
+ * @param id - The key used to determine each atom's unique identity.
+ * @param fields - The properies of the atom and their legal values.
+ */
 export function defineAtom<
   N extends string,
   F extends Record<string, Field<ZodType, boolean>>,
