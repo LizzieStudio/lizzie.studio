@@ -1,13 +1,18 @@
-import { getSnowStamp, type SnowStamp } from './SnowStamp';
+import {
+  literal,
+  type output,
+  strictObject,
+  string,
+  type ZodLiteral,
+  type ZodObject,
+  type ZodString,
+  type ZodType,
+} from 'zod';
+import { getSnowStamp, type Ref, refSchema, type SnowStamp } from './SnowStamp';
 
-enum FieldType {
-  Text,
-  Ref,
-  GenId,
-}
-export interface Field<T, K extends FieldType = FieldType> {
-  readonly _type?: T;
-  readonly $type: K;
+export interface Field<T extends ZodType, G extends boolean> {
+  readonly zodType: T;
+  readonly isGenerated: G;
 }
 
 export interface Query<A, K> {
@@ -17,25 +22,38 @@ export interface Query<A, K> {
 
 export class AtomType<
   N extends string,
-  A extends Record<string, Field<unknown>>,
-  Q extends Record<string, Query<PropsOf<A>, unknown>>,
+  F extends Record<string, Field<ZodType, boolean>>,
+  Q extends Record<string, Query<PropsOf<F>, unknown>>,
 > {
-  constructor(name: N, id: Array<keyof A>, props: A, queries: Q) {
+  constructor(
+    name: N,
+    id: [keyof F & string, ...Array<keyof F & string>],
+    fields: F,
+    queries: Q,
+  ) {
     this.name = name;
     this.id = id;
-    this.props = props;
+    this.fields = fields;
     this.queries = queries;
+    const schema = {
+      $type: literal(name),
+    } as Record<string, ZodType>;
+    for (const [key, value] of Object.entries(fields)) {
+      schema[key] = value.zodType;
+    }
+    this.schema = strictObject(schema) as ZodObject<ShapeOf<N, F>>;
   }
 
-  name: N;
-  id: Array<keyof A>;
-  props: A;
-  queries: Q;
+  readonly name: N;
+  readonly id: [keyof F & string, ...Array<keyof F & string>];
+  readonly fields: F;
+  readonly queries: Q;
+  readonly schema: ZodObject<ShapeOf<N, F>>;
 
-  create(props: CreateProps<A>): Atom<AtomType<N, A, Q>> {
+  create(props: CreateProps<F>): Atom<N, F> {
     const ids = {} as Record<string, SnowStamp>;
-    for (const [name, field] of Object.entries(this.props)) {
-      if (field.$type === FieldType.GenId) {
+    for (const [name, field] of Object.entries(this.fields)) {
+      if (field.isGenerated) {
         ids[name] = getSnowStamp();
       }
     }
@@ -43,61 +61,75 @@ export class AtomType<
       $type: this.name,
       ...props,
       ...ids,
-    } as Atom<AtomType<N, A, Q>>;
+    } as Atom<N, F>;
+  }
+
+  parse(input: unknown): Atom<N, F> {
+    return this.schema.parse(input);
   }
 }
 
+type ShapeOf<
+  N extends string,
+  F extends Record<string, Field<ZodType, boolean>>,
+> = { $type: ZodLiteral<N> } & { [K in keyof F]: F[K]['zodType'] };
+
 export function defineAtom<
   N extends string,
-  A extends Record<string, Field<unknown>>,
-  Q extends Record<string, Query<PropsOf<A>, unknown>>,
->(name: N, id: [keyof A, ...Array<keyof A>], props: A, queries: Q) {
-  return new AtomType(name, id, props, queries);
+  F extends Record<string, Field<ZodType, boolean>>,
+  Q extends Record<string, Query<PropsOf<F>, unknown>>,
+>(
+  name: N,
+  id: [keyof F & string, ...Array<keyof F & string>],
+  fields: F,
+  queries: Q,
+) {
+  return new AtomType(name, id, fields, queries);
 }
 
-type PropsOf<P extends Record<string, Field<unknown>>> = {
+type PropsOf<P extends Record<string, Field<ZodType, boolean>>> = {
   // the property names are the property names of P
   // if P[K] (that property value) is a field of T:
   // then it's value is T,
   // otherwise it's not allowed (never)
-  [K in keyof P]: P[K] extends Field<infer T> ? T : never;
+  [K in keyof P]: P[K] extends Field<infer T, boolean> ? output<T> : never;
 };
 
-type CreateProps<P extends Record<string, Field<unknown>>> = {
-  [K in keyof P as P[K] extends Field<unknown, FieldType.GenId>
+type CreateProps<P extends Record<string, Field<ZodType, boolean>>> = {
+  [K in keyof P as P[K] extends Field<ZodType, true>
     ? never
-    : K]: P[K] extends Field<infer T> ? T : never;
+    : K]: P[K] extends Field<infer T, boolean> ? output<T> : never;
 };
 
-export type Atom<A> =
-  A extends AtomType<infer N, infer A, infer _Q>
-    ? PropsOf<A> & { $type: N }
-    : never;
+export type Atom<
+  N extends string,
+  F extends Record<string, Field<ZodType, boolean>>,
+> = output<ZodObject<ShapeOf<N, F>>>;
 
-export type AnyAtom = Atom<
-  AtomType<
-    string,
-    Record<string, Field<unknown>>,
-    Record<string, Query<Record<string, unknown>, unknown>>
-  >
->;
+export type AtomOf<T extends { schema: ZodType }> = output<T['schema']>;
 
-export function text(): Field<string, FieldType.Text> {
+export interface AnyAtom {
+  readonly $type: string;
+  readonly [key: string]: unknown;
+}
+
+export function text(): Field<ZodString, false> {
   return {
-    $type: FieldType.Text,
+    zodType: string(),
+    isGenerated: false,
   };
 }
 
-export type Ref<N extends string> = SnowStamp & { __ref: N };
-export function ref<T extends string>(): Field<Ref<T>, FieldType.Ref> {
+export function ref<T extends string>(): Field<ZodType<Ref<T>>, false> {
   return {
-    $type: FieldType.Ref,
+    zodType: refSchema<T>(),
+    isGenerated: false,
   };
 }
 
-export type GenId<N extends string> = Ref<N>;
-export function genId<N extends string>(): Field<GenId<N>, FieldType.GenId> {
+export function genId<T extends string>(): Field<ZodType<Ref<T>>, true> {
   return {
-    $type: FieldType.GenId,
+    zodType: refSchema<T>(),
+    isGenerated: true,
   };
 }

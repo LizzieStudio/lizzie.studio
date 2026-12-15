@@ -1,8 +1,8 @@
 /// <reference types="node" />
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { defineAtom, genId, type Ref, ref, text } from './atom';
+import { defineAtom, genId, ref, text } from './atom';
 import { setSource } from './SnowSource';
-import { getSnowStamp, reset } from './SnowStamp';
+import { getSnowStamp, type Ref, reset } from './SnowStamp';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -41,4 +41,42 @@ test('defines an atom', () => {
     text: 'some text',
     other: 0,
   });
+});
+
+test('parse an atom', () => {
+  const MyAtom = defineAtom(
+    'MyAtom',
+    ['foo'],
+    {
+      foo: text(),
+      parent: ref<'OtherAtom'>(),
+    },
+    {},
+  );
+
+  const data = {
+    $type: 'MyAtom',
+    foo: 'bar',
+    parent: 50,
+  };
+
+  expect(MyAtom.parse(data)).toEqual(data);
+});
+
+test('parse an atom', () => {
+  const MyAtom = defineAtom(
+    'MyAtom',
+    ['foo'],
+    {
+      foo: text(),
+    },
+    {},
+  );
+
+  const data = {
+    $type: 'MyAtom',
+    foo: 2,
+  };
+
+  expect(() => MyAtom.parse(data)).toThrow();
 });
