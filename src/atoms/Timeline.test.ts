@@ -78,3 +78,14 @@ test('get matches every field of a composite id', () => {
 
   expect(Cell.Get(timeline, ['a', '1'])).toEqual(a1);
 });
+
+test('listening', () => {
+  const timeline = new Timeline();
+  const atom = MyAtom.Create({ text: 'foo' });
+  const listener = vi.fn(() => {});
+  timeline.Listen(listener);
+
+  timeline.Append([atom]);
+
+  expect(listener).toHaveBeenCalledOnce();
+});

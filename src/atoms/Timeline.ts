@@ -14,6 +14,7 @@ export class TimelineEvent {
 
 export class Timeline {
   events = List<TimelineEvent>();
+  listeners = Set<() => void>().asMutable();
 
   Append(atoms: AnyAtom[]) {
     this.Add(new TimelineEvent(atoms));
@@ -24,5 +25,13 @@ export class Timeline {
       (target) => target.stamp < event.stamp,
     );
     this.events = this.events.insert(index + 1, event);
+    this.listeners.forEach((l) => {
+      l();
+    });
+  }
+
+  Listen(listener: () => void) {
+    this.listeners.add(listener);
+    return () => this.listeners.remove(listener);
   }
 }
