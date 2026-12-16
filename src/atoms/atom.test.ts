@@ -30,7 +30,7 @@ test('defines an atom', () => {
     {},
   );
 
-  const what = MyAtom.create({
+  const what = MyAtom.Create({
     text: 'some text',
     other: getSnowStamp() as Ref<'other'>,
   });
@@ -60,7 +60,7 @@ test('parse an atom', () => {
     parent: 50,
   };
 
-  expect(MyAtom.parse(data)).toEqual(data);
+  expect(MyAtom.Parse(data)).toEqual(data);
 });
 
 test('parse an atom', () => {
@@ -78,5 +78,5 @@ test('parse an atom', () => {
     foo: 2,
   };
 
-  expect(() => MyAtom.parse(data)).toThrow();
+  expect(() => MyAtom.Parse(data)).toThrow();
 });
